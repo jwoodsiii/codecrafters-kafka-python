@@ -1,6 +1,23 @@
 import socket  # noqa: F401
 import struct
 
+def recvn(conn, n):
+    """
+        Given socket connection and number of bytes to read, continue reading chunks
+        from socket until n bytes have been read
+    """
+
+    chunks = []
+    tot = 0
+    while tot < n:
+        chunk = conn.recv(n - tot)
+        if not chunk:
+            raise ConnectionError("connection closed early")
+        chunks.append(chunk)
+        tot += len(chunk)
+
+    return b"".join(chunks)
+
 
 def main():
     # You can use print statements as follows for debugging,
@@ -11,9 +28,9 @@ def main():
     with socket.create_server(("localhost", 9092)) as server_socket:
         conn, addr = server_socket.accept()
         print(f"accepted conn on address: {addr}")
-        msg_size = conn.recv(4) # read 32-bit msg size
+        msg_size = recvn(conn, 4)
         print(f"msg_size: {msg_size}")
-        header = conn.recv(4) # read 32-bit kafka v0 header
+        header = recvn(conn, 4) # read 32-bit kafka v0 header
         print(f"header: {header}")
 
         # write back msg size (any value) and correlation_id of 7
