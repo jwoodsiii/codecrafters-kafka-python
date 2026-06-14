@@ -1,7 +1,16 @@
 import socket  # noqa: F401
 import struct
+from dataclasses import dataclass
 
-def recvn(conn, n):
+
+@dataclass
+class RequestHeader:
+    request_api_key: int,
+    request_api_version: int
+    correlation_id: int
+    client_id: str | None
+
+def recvn(conn: socket.socket, n: int):
     """
         Given socket connection and number of bytes to read, continue reading chunks
         from socket until n bytes have been read
@@ -18,6 +27,16 @@ def recvn(conn, n):
 
     return b"".join(chunks)
 
+def parse_nullable_string(conn):
+    length = struct.unpack(">h", recvn(conn, 2))[0]
+    if length == -1:
+        return None
+    return recvn(conn, length).decode("utf-8")
+
+def parse_request_header(conn) -> RequestHeader:
+    request_api_key, request_api_version, correlation_id = struct.unpack(">hhI", recvn(conn, 8))
+    client_id = parse_nullable_string(conn)
+    return RequestHeader(request_api_key, request_api_version, correlation_id, client_id)
 
 def main():
     # You can use print statements as follows for debugging,
@@ -30,11 +49,10 @@ def main():
         print(f"accepted conn on address: {addr}")
         msg_size = recvn(conn, 4)
         print(f"msg_size: {msg_size}")
-        header = recvn(conn, 4) # read 32-bit kafka v0 header
-        print(f"header: {header}")
-
+        # we'll parse the entire header preemptively, even though we only need the correlation_id to start
+        header = parse_request_header(conn)
         # write back msg size (any value) and correlation_id of 7
-        resp = struct.pack(">II", int.from_bytes(msg_size, "big"), 7)
+        resp = struct.pack(">II", int.from_bytes(msg_size, "big"), header.correlation_id)
         conn.sendall(resp)
 
 if __name__ == "__main__":
