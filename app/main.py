@@ -63,7 +63,7 @@ def main():
         # write back msg size (any value) and correlation_id of 7
         error_code = is_valid_api_version(header.request_api_version)
         print(f"request_api_version: {header.request_api_version}\nerror_code: {error_code}")
-        resp = struct.pack(">III", int.from_bytes(msg_size, "big"), header.correlation_id, error_code)
+        resp = struct.pack(">IIh", int.from_bytes(msg_size, "big"), header.correlation_id, error_code)
         conn.sendall(resp)
 
 if __name__ == "__main__":
