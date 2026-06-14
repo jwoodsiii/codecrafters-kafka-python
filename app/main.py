@@ -2,6 +2,7 @@ import socket  # noqa: F401
 import struct
 from dataclasses import dataclass
 
+VALID_API_VERSIONS = [0, 1, 2, 3, 4]
 
 @dataclass
 class RequestHeader:
@@ -38,6 +39,14 @@ def parse_request_header(conn) -> RequestHeader:
     client_id = parse_nullable_string(conn)
     return RequestHeader(request_api_key, request_api_version, correlation_id, client_id)
 
+def is_valid_api_version(api_version: int) -> int:
+    """
+    Given request_api_version from current connection, determine if it is a supported version
+    """
+    if api_version in VALID_API_VERSIONS:
+        return 0
+    return 35
+
 def main():
     # You can use print statements as follows for debugging,
     # they'll be visible when running tests.
@@ -52,7 +61,8 @@ def main():
         # we'll parse the entire header preemptively, even though we only need the correlation_id to start
         header = parse_request_header(conn)
         # write back msg size (any value) and correlation_id of 7
-        resp = struct.pack(">II", int.from_bytes(msg_size, "big"), header.correlation_id)
+        error_code = is_valid_api_version(header.request_api_version)
+        resp = struct.pack(">3I", int.from_bytes(msg_size, "big"), header.correlation_id, error_code)
         conn.sendall(resp)
 
 if __name__ == "__main__":
