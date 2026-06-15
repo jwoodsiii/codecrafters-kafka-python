@@ -26,7 +26,7 @@ class ApiVersionsResponse:
     api_keys: list[ApiKeysEntry]
     throttle_time_ms: int
 
-def handle_api_versions(header: RequestHeader) -> bytes:
+def handle_api_versions(header: RequestHeader, error_code: int) -> bytes:
     if header.request_api_version not in VALID_API_VERSIONS:
         resp = ApiVersionsResponse(
             error_code=35,
@@ -35,7 +35,7 @@ def handle_api_versions(header: RequestHeader) -> bytes:
         )
     else:
         resp = ApiVersionsResponse(
-            error_code=0,
+            error_code=error_code,
             api_keys=[
                 ApiKeysEntry(api_key=18, min_version=VALID_API_VERSIONS[0], max_version=VALID_API_VERSIONS[-1]),
             ],
