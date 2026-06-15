@@ -6,11 +6,6 @@ from typing import Callable
 VALID_API_VERSIONS = [0, 1, 2, 3, 4]
 API_KEY_API_VERSIONS = 18
 
-# this should be encapsulated elsewhere, will move as we handle additional api keys
-HANDLERS: dict[int, Callable] = {
-    API_KEY_API_VERSIONS: handle_api_versions,
-}
-
 @dataclass
 class RequestHeader:
     request_api_key: int
@@ -47,6 +42,11 @@ def handle_api_versions(header: RequestHeader) -> bytes:
             throttle_time_ms=0,
         )
     return encode_api_versions_response(resp, header.request_api_version)
+
+# this should be encapsulated elsewhere, will move as we handle additional api keys
+HANDLERS: dict[int, Callable] = {
+    API_KEY_API_VERSIONS: handle_api_versions,
+}
 
 def encode_api_versions_response(resp: ApiVersionsResponse, version: int) -> bytes:
     parts = []
