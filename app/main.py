@@ -51,11 +51,14 @@ HANDLERS: dict[int, Callable] = {
 def encode_api_versions_response(resp: ApiVersionsResponse, version: int) -> bytes:
     parts = []
     parts.append(struct.pack(">h", resp.error_code))
-    parts.append(struct.pack(">i", len(resp.api_keys)))
+    parts.append(struct.pack(">B", len(resp.api_keys) + 1))
 
     for entry in resp.api_keys:
         parts.append(struct.pack(">hhh", entry.api_key, entry.min_version, entry.max_version))
-
+        parts.append(struct.pack(">B", 0)) # per entry tag buffer
+    
+    parts.append(struct.pack(">i", resp.throttle_time_ms))
+    parts.append(struct.pack(">B", 0)) # response tag buffer
     return b"".join(parts)
 
 def encode_response(correlation_id: int, body: bytes) -> bytes:
