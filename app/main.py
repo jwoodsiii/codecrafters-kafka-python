@@ -112,14 +112,13 @@ def main():
     # they'll be visible when running tests.
     print("Logs from your program will appear here!")
 
-    # TODO: Uncomment the code below to pass the first stage
     with socket.create_server(("localhost", 9092), reuse_port=True) as server_socket:
         while True:
 
             conn, addr = server_socket.accept()
             print(f"accepted conn on address: {addr}")
 
-            while conn:
+            with conn:
                 try:
                     # read request size
                     msg_size = recvn(conn, 4)
@@ -139,9 +138,6 @@ def main():
 
                     #resp = struct.pack(">IIh", int.from_bytes(msg_size, "big"), header.correlation_id, error_code)
 
-                    
-                    # Response size: dynamically calculate response field 'message_size' using body length
-                    resp = struct.pack(">I", len(resp)) + resp
                     conn.sendall(resp)
 
                 except ConnectionError:
