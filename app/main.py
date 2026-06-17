@@ -122,29 +122,30 @@ def main():
             print(f"accepted conn on address: {addr}")
 
             with conn:
-                try:
-                    # read request size
-                    msg_size = recvn(conn, 4)
-                    print(f"msg_size: {msg_size}")
-                    
-                    # Parse request header
-                    header = parse_request_header(conn)
+                while True:
+                    try:
+                        # read request size
+                        msg_size = recvn(conn, 4)
+                        print(f"msg_size: {msg_size}")
+                        
+                        # Parse request header
+                        header = parse_request_header(conn)
 
-                    # Compute error code from API version
-                    error_code = is_valid_api_version(header.request_api_version)
-                    print(f"request_api_version: {header.request_api_version}\nerror_code: {error_code}")
+                        # Compute error code from API version
+                        error_code = is_valid_api_version(header.request_api_version)
+                        print(f"request_api_version: {header.request_api_version}\nerror_code: {error_code}")
 
-                    # --- Build response ---
-                    # Response header: [correlation_id: int32] [error_code: int16]
-                    resp_body = generate_response_body(header, error_code)
-                    resp = encode_response(header.correlation_id, resp_body)
+                        # --- Build response ---
+                        # Response header: [correlation_id: int32] [error_code: int16]
+                        resp_body = generate_response_body(header, error_code)
+                        resp = encode_response(header.correlation_id, resp_body)
 
-                    #resp = struct.pack(">IIh", int.from_bytes(msg_size, "big"), header.correlation_id, error_code)
+                        #resp = struct.pack(">IIh", int.from_bytes(msg_size, "big"), header.correlation_id, error_code)
 
-                    conn.sendall(resp)
+                        conn.sendall(resp)
 
-                except ConnectionError:
-                    print("connection closed early")
+                    except ConnectionError:
+                        print("connection closed early")
 
 if __name__ == "__main__":
     main()
