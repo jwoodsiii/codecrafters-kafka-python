@@ -126,7 +126,7 @@ def main():
                     try:
                         # read request size
                         msg_size = recvn(conn, 4)
-                        print(f"msg_size: {msg_size}")
+                        print(f"msg_size: {int.from_bytes(msg_size)}")
                         
                         # Parse request header
                         header = parse_request_header(conn)
@@ -143,6 +143,7 @@ def main():
                         #resp = struct.pack(">IIh", int.from_bytes(msg_size, "big"), header.correlation_id, error_code)
 
                         conn.sendall(resp)
+                        
 
                     except ConnectionError:
                         print("connection closed early")
