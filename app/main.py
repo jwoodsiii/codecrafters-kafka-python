@@ -133,7 +133,7 @@ def main():
 
                         # Compute error code from API version
                         error_code = is_valid_api_version(header.request_api_version)
-                        print(f"request_api_version: {header.request_api_version}\nerror_code: {error_code}")
+                        print(f"request_api_version: {header.request_api_version}\nerror_code: {error_code}\nclient_id: {header.client_id}")
 
                         # --- Build response ---
                         # Response header: [correlation_id: int32] [error_code: int16]
