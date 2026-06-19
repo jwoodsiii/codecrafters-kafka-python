@@ -135,10 +135,10 @@ def main():
                         # create a buffer holding the full length of the current request
                         # helps with sequential request handling if we don't actively
                         # parse all bytes from request to build our response
-                        buff = recvn(conn, int.from_bytes(msg_size, 'big'))
+                        # buff = recvn(conn, int.from_bytes(msg_size, 'big'))
                         
                         # Parse request header
-                        header = parse_request_header(buff)
+                        header = parse_request_header(conn)
 
                         # Compute error code from API version
                         error_code = is_valid_api_version(header.request_api_version)
