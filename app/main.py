@@ -5,6 +5,7 @@ from typing import Callable
 
 VALID_API_VERSIONS = [0, 1, 2, 3, 4]
 API_KEY_API_VERSIONS = 18
+REQUEST_HEADER_FIXED_FIELDS_LEN = 8
 
 @dataclass
 class RequestHeader:
@@ -97,8 +98,12 @@ def parse_nullable_string(conn):
     return recvn(conn, length).decode("utf-8")
 
 def parse_request_header(conn) -> RequestHeader:
-    request_api_key, request_api_version, correlation_id = struct.unpack(">hhI", recvn(conn, 8))
+    request_api_key, request_api_version, correlation_id = struct.unpack(">hhI", recvn(conn, REQUEST_HEADER_FIXED_FIELDS_LEN))
+    # we need to track the buffer offset after we parse the entirety of the header
+    print(f"conn length before variable length string: {len(conn)}")
     client_id = parse_nullable_string(conn)
+    print(f"conn length after variable len string parse: {len(conn)}")
+    tag_buffer = recvn(conn, 1)
     return RequestHeader(request_api_key, request_api_version, correlation_id, client_id)
 
 def is_valid_api_version(api_version: int) -> int:
@@ -126,10 +131,14 @@ def main():
                     try:
                         # read request size
                         msg_size = recvn(conn, 4)
-                        print(f"msg_size: {int.from_bytes(msg_size)}")
+                        print(f"msg_size: {int.from_bytes(msg_size, 'big')}")
+                        # create a buffer holding the full length of the current request
+                        # helps with sequential request handling if we don't actively
+                        # parse all bytes from request to build our response
+                        buff = recvn(conn, int.from_bytes(msg_size, 'big'))
                         
                         # Parse request header
-                        header = parse_request_header(conn)
+                        header = parse_request_header(buff)
 
                         # Compute error code from API version
                         error_code = is_valid_api_version(header.request_api_version)
