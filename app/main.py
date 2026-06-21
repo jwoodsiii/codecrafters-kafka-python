@@ -91,20 +91,22 @@ def recvn(conn: socket.socket, n: int):
 
     return b"".join(chunks)
 
-def parse_nullable_string(conn):
-    length = struct.unpack(">h", recvn(conn, 2))[0]
+def parse_nullable_string(buff, offset: int) -> tuple[str | None, int]:
+    length = struct.unpack(">h", buff[offset:offset+2])[0]
+    offset += 2
     if length == -1:
-        return None
-    return recvn(conn, length).decode("utf-8")
+        return None, offset
 
-def parse_request_header(conn) -> RequestHeader:
-    request_api_key, request_api_version, correlation_id = struct.unpack(">hhI", recvn(conn, REQUEST_HEADER_FIXED_FIELDS_LEN))
-    # we need to track the buffer offset after we parse the entirety of the header
-    print(f"conn length before variable length string: {len(conn)}")
-    client_id = parse_nullable_string(conn)
-    print(f"conn length after variable len string parse: {len(conn)}")
-    tag_buffer = recvn(conn, 1)
-    return RequestHeader(request_api_key, request_api_version, correlation_id, client_id)
+    return str(buff[offset:offset+length]), offset+length
+
+def parse_request_header(buff, offset) -> tuple[RequestHeader, int]:
+    request_api_key, request_api_version, correlation_id = struct.unpack(">hhI", buff[offset:offset+REQUEST_HEADER_FIXED_FIELDS_LEN])
+    offset += REQUEST_HEADER_FIXED_FIELDS_LEN
+    client_id, offset = parse_nullable_string(buff, offset)
+    # hardcoded to empty tag buffer for now will have to break parsing out for later tests
+    tag_buffer = buff[offset:offset+1]
+    offset += 1
+    return RequestHeader(request_api_key, request_api_version, correlation_id, client_id), offset
 
 def is_valid_api_version(api_version: int) -> int:
     """
@@ -136,9 +138,11 @@ def main():
                         # helps with sequential request handling if we don't actively
                         # parse all bytes from request to build our response
                         buff = recvn(conn, int.from_bytes(msg_size, 'big'))
+                        # hold an offset to track position in buffer after parsing bytes
+                        offset = 0
                         
                         # Parse request header
-                        header = parse_request_header(buff)
+                        header, offset = parse_request_header(buff, offset)
 
                         # Compute error code from API version
                         error_code = is_valid_api_version(header.request_api_version)
@@ -156,6 +160,7 @@ def main():
 
                     except ConnectionError:
                         print("connection closed early")
+                        break
 
 if __name__ == "__main__":
     main()
