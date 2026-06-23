@@ -1,7 +1,12 @@
 import socket  # noqa: F401
 import struct
+import threading
+
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Callable
+
+threat_local = threading.local()
 
 VALID_API_VERSIONS = [0, 1, 2, 3, 4]
 API_KEY_API_VERSIONS = 18
@@ -116,6 +121,39 @@ def is_valid_api_version(api_version: int) -> int:
         return 0
     return 35
 
+def handle_conn(conn):
+    """
+    Bundles connection handling logic to support concurrency
+    """
+    with conn:
+        while True:
+            try:
+                msg_size = recvn(conn, 4)
+                print(f"msg_size: {int.from_bytes(msg_size, 'big')}")
+                buff = recvn(conn, int.from_bytes(msg_size, 'big'))
+                offset = 0
+
+                header, offset = parse_request_header(buff, offset)
+
+                error_code = is_valid_api_version(header.request_api_version)
+                print(f"request_api_version: {header.request_api_version}\nerror_code: {error_code}\nclient_id: {header.client_id}")
+
+                # --- Build response ---
+                # Response header: [correlation_id: int32] [error_code: int16]
+                resp_body = generate_response_body(header, error_code)
+                resp = encode_response(header.correlation_id, resp_body)
+
+                #resp = struct.pack(">IIh", int.from_bytes(msg_size, "big"), header.correlation_id, error_code)
+
+                conn.sendall(resp)
+                
+
+            except ConnectionError:
+                print("connection closed early")
+                break
+
+
+
 
 def main():
     # You can use print statements as follows for debugging,
@@ -127,40 +165,9 @@ def main():
 
             conn, addr = server_socket.accept()
             print(f"accepted conn on address: {addr}")
+            with ThreadPoolExecutor(max_workers=5) as executor:
+                executor.submit(handle_conn, conn)
 
-            with conn:
-                while True:
-                    try:
-                        # read request size
-                        msg_size = recvn(conn, 4)
-                        print(f"msg_size: {int.from_bytes(msg_size, 'big')}")
-                        # create a buffer holding the full length of the current request
-                        # helps with sequential request handling if we don't actively
-                        # parse all bytes from request to build our response
-                        buff = recvn(conn, int.from_bytes(msg_size, 'big'))
-                        # hold an offset to track position in buffer after parsing bytes
-                        offset = 0
-                        
-                        # Parse request header
-                        header, offset = parse_request_header(buff, offset)
-
-                        # Compute error code from API version
-                        error_code = is_valid_api_version(header.request_api_version)
-                        print(f"request_api_version: {header.request_api_version}\nerror_code: {error_code}\nclient_id: {header.client_id}")
-
-                        # --- Build response ---
-                        # Response header: [correlation_id: int32] [error_code: int16]
-                        resp_body = generate_response_body(header, error_code)
-                        resp = encode_response(header.correlation_id, resp_body)
-
-                        #resp = struct.pack(">IIh", int.from_bytes(msg_size, "big"), header.correlation_id, error_code)
-
-                        conn.sendall(resp)
-                        
-
-                    except ConnectionError:
-                        print("connection closed early")
-                        break
-
+            
 if __name__ == "__main__":
     main()
