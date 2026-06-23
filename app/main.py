@@ -2,11 +2,9 @@ import socket  # noqa: F401
 import struct
 import threading
 
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
-
-threat_local = threading.local()
 
 VALID_API_VERSIONS = [0, 1, 2, 3, 4]
 API_KEY_API_VERSIONS = 18
@@ -159,14 +157,14 @@ def main():
     # You can use print statements as follows for debugging,
     # they'll be visible when running tests.
     print("Logs from your program will appear here!")
+    executor = ThreadPoolExecutor(max_workers=5)
 
     with socket.create_server(("localhost", 9092), reuse_port=True) as server_socket:
         while True:
-
             conn, addr = server_socket.accept()
             print(f"accepted conn on address: {addr}")
-            with ThreadPoolExecutor(max_workers=5) as executor:
-                executor.submit(handle_conn, conn)
+            executor.submit(handle_conn, conn)
+        
 
             
 if __name__ == "__main__":
