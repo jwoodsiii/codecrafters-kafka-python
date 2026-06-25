@@ -7,7 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
 VALID_API_VERSIONS = [0, 1, 2, 3, 4]
-API_KEY_API_VERSIONS = 18
+SUPPORTED_APIS: dict[str, int] = {"API_KEY_API_VERSIONS": 18, "API_KEY_DESCRIBE_TOPIC_PARTITIONS": 75}
+
 REQUEST_HEADER_FIXED_FIELDS_LEN = 8
 
 @dataclass
@@ -41,7 +42,8 @@ def handle_api_versions(header: RequestHeader, error_code: int) -> bytes:
         resp = ApiVersionsResponse(
             error_code=error_code,
             api_keys=[
-                ApiKeysEntry(api_key=18, min_version=VALID_API_VERSIONS[0], max_version=VALID_API_VERSIONS[-1]),
+                ApiKeysEntry(api_key=SUPPORTED_APIS["API_KEY_API_VERSIONS"], min_version=VALID_API_VERSIONS[0], max_version=VALID_API_VERSIONS[-1]),
+                ApiKeysEntry(api_key=SUPPORTED_APIS["API_KEY_DESCRIBE_TOPIC_PARTITIONS"], min_version=VALID_API_VERSIONS[0], max_version=VALID_API_VERSIONS[-1])
             ],
             throttle_time_ms=0,
         )
@@ -49,7 +51,7 @@ def handle_api_versions(header: RequestHeader, error_code: int) -> bytes:
 
 # this should be encapsulated elsewhere, will move as we handle additional api keys
 HANDLERS: dict[int, Callable] = {
-    API_KEY_API_VERSIONS: handle_api_versions,
+   SUPPORTED_APIS["API_KEY_API_VERSIONS"]: handle_api_versions,
 }
 
 def encode_api_versions_response(resp: ApiVersionsResponse, version: int) -> bytes:
